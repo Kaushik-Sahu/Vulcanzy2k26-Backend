@@ -1,7 +1,7 @@
 module.exports = {
   apps: [{
     name: "Vulcanzy2k26-Backend",   
-    script: "server.js",    
+    script: "src/server.js",    
     instances: 1,                 
     autorestart: true,            
     watch: false,                 

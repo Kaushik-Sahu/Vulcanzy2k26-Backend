@@ -25,7 +25,8 @@
     "dotenv": "^17.2.4",
     "express": "^5.2.1",
     "mongoose": "^9.1.6",
-    "pm2": "^6.0.14"
+    "pm2": "^6.0.14",
+    "razorpay": "^2.9.6"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

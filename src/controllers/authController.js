@@ -17,13 +17,14 @@ exports.googleCallback = async (req, res) => {
 
     try {
         const { tokens } = await client.getToken(code);
-        client.setCredentials(tokens);
 
-        const userRes = await client.request({
-            url: 'https://www.googleapis.com/oauth2/v3/userinfo',
+        const ticket = await client.verifyIdToken({
+            idToken: tokens.id_token,
+            audience: process.env.GOOGLE_CLIENT_ID
         });
 
-        const { sub, name, email, picture } = userRes.data;
+        const payload = ticket.getPayload();
+        const { sub, name, email, picture } = payload;
 
         // update db here and perform other stuff that requires user details
 

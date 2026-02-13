@@ -21,7 +21,6 @@
   "homepage": "https://github.com/Kaushik-Sahu/Vulcanzy2k26-Backend#readme",
   "description": "",
   "dependencies": {
-    "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "cookie-parser": "^1.4.7",
     "dotenv": "^17.3.1",

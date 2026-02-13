@@ -1,4 +1,3 @@
-const express = require('express');
 const Visitor = require('../models/visitor.model')
 
 // dummy data
@@ -37,11 +36,11 @@ const Visitor = require('../models/visitor.model')
 //   }
 // }
 
-const register = async (req, res) => {
+const register_info = async (req, res) => {
     try {
-    const registrationData = req.body;
+    const visitorDetails = req.body;
 
-    const result = await Visitor.create(registrationData);
+    const result = await Visitor.create(visitorDetails);
 
     res.status(201).json({ data: result });
 
@@ -50,4 +49,6 @@ const register = async (req, res) => {
   }
 };
 
-module.exports = register;
+
+
+module.exports = register_info;

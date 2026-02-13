@@ -23,16 +23,16 @@ const Visitor = require('../models/visitor.model')
 //     "idCardUrl": "https://dummy-bucket.s3.amazonaws.com/idcards/rohan-kumar.png"
 //   },
 
-//   "selection": {
+//    "selection": {
 //     "dayPass": {
-//       "is13March": true,
-//       "is14March": false
+//       "is13March": { "applied": true, "confirmed": false },
+//       "is14March": { "applied": false, "confirmed": false }
 //     },
-
 //     "accommodation": {
 //       "required": true,
-//       "checkIn": "2026-03-12",
-//       "checkOut": "2026-03-15"
+//       "is12March": { "applied": true, "confirmed": false },
+//       "is13March": { "applied": true, "confirmed": false },
+//       "is14March": { "applied": true, "confirmed": false }
 //     }
 //   }
 // }

@@ -9,7 +9,7 @@ const userSchema = new mongoose.Schema({
   // --- 2. ROLE MANAGEMENT ---
   role: { 
     type: String, 
-    enum: ['Outsider','Insider','admin','Security'] 
+    enum: ['Outsider','Insider','Security'] 
   },
   
   // Link to the detailed profile 

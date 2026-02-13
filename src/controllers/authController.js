@@ -1,12 +1,14 @@
 const client = require('../config/googleAuth');
 const User = require('../models/user.model');
-const Visitor = require('../models/Visitor');
+const Visitor = require('../models/visitor.model');
 const jwt = require('jsonwebtoken');
 
 exports.getGoogleAuthUrl = (req, res) => {
     const url = client.generateAuthUrl({
         access_type: 'offline',
         scope: [
+            'openid',
+            'https://www.googleapis.com/auth/userinfo.profile',
             'https://www.googleapis.com/auth/userinfo.email'
         ],
     });
@@ -35,16 +37,20 @@ exports.googleCallback = async (req, res) => {
         
         if (result) {
             const token = jwt.sign(
-            { Id: result._id },
-            process.env.JWT_SECRET
-        );
+                { Id: result._id },
+                process.env.JWT_SECRET
+            );
+            
+            res.cookie('token', token, { 
+                httpOnly: true, 
+                secure: process.env.NODE_ENV === 'production',
+                sameSite: 'strict'
+            });
 
-        // Set secure httpOnly cookie
-        return res.cookie('token', token, { 
-            httpOnly: true, 
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: 'strict'
-        });
+            return res.status(200).json({
+                message: "Login successful",
+                user: { name: result.displayName, email: result.email }
+            });
         }
 
         result = await User.create({
@@ -63,10 +69,16 @@ exports.googleCallback = async (req, res) => {
         } else {
             message = "visitor student";
             status = 201;
-            // Create visitor reference if it doesn't exist
-            const existingVisitor = await Visitor.findOne({ user: result._id });
-            if (!existingVisitor) {
-                await Visitor.create({ user: result._id });
+            
+            // Note: Visitor.create will fail if required fields (fullName, mobile, etc.) 
+            // are missing. Usually, you create this record after the user fills the form.
+            try {
+                const existingVisitor = await Visitor.findOne({ user: result._id });
+                if (!existingVisitor) {
+                    // await Visitor.create({ user: result._id }); 
+                }
+            } catch (vErr) {
+                console.error("Visitor stub creation skipped:", vErr.message);
             }
         }
         

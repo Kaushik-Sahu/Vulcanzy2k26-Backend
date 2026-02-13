@@ -15,7 +15,7 @@ exports.getGoogleAuthUrl = (req, res) => {
     res.redirect(url);
 };
 
-exports.googleCallback = async (req, res) => {
+exports.googleSignUpCallback = async (req, res) => {
     const { code } = req.query;
     let result;
 
@@ -36,20 +36,8 @@ exports.googleCallback = async (req, res) => {
         result = await User.findOne({ email });
         
         if (result) {
-            const token = jwt.sign(
-                { Id: result._id },
-                process.env.JWT_SECRET
-            );
-            
-            res.cookie('token', token, { 
-                httpOnly: true, 
-                secure: process.env.NODE_ENV === 'production',
-                sameSite: 'strict'
-            });
-
-            return res.status(200).json({
-                message: "Login successful",
-                user: { name: result.displayName, email: result.email }
+            return res.status(500).json({
+                message: "User already exists"
             });
         }
 
@@ -98,6 +86,53 @@ exports.googleCallback = async (req, res) => {
             message,
             user: { name: result.displayName, email: result.email }
         });
+    } catch (error) {
+        res.status(500).json({ error: "Authentication failed", details: error.message });
+    }
+};
+
+exports.googleLogInCallback = async (req, res) => {
+    const { code } = req.query;
+    let result;
+
+    try {
+        const { tokens } = await client.getToken(code);
+
+        const ticket = await client.verifyIdToken({
+            idToken: tokens.id_token,
+            audience: process.env.GOOGLE_CLIENT_ID
+        });
+
+        const payload = ticket.getPayload();
+        const { sub, name, email} = payload;
+        
+        // Check if user exists, otherwise create a new one
+        result = await User.findOne({ email });
+        
+        if (result) {
+            const token = jwt.sign(
+                { Id: result._id },
+                process.env.JWT_SECRET
+            );
+            
+            res.cookie('token', token, { 
+                httpOnly: true, 
+                secure: process.env.NODE_ENV === 'production',
+                sameSite: 'strict'
+            });
+
+            return res.status(200).json({
+                message: "Login successful",
+                user: { name: result.displayName, email: result.email }
+            });
+        }
+
+        else {
+            res.status(500).json({
+                message: "User does not exist"
+            })
+        }
+
     } catch (error) {
         res.status(500).json({ error: "Authentication failed", details: error.message });
     }

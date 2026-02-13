@@ -27,17 +27,31 @@ const RegistrationSchema = new mongoose.Schema({
 
   selection: {
     dayPass: {
-      is13March: { type: Boolean, default: false },
-      is14March: { type: Boolean, default: false }
+        is13March: { 
+        applied: { type: Boolean, default: false },
+        confirmed: { type: Boolean, default: false }
+      },
+      is14March: { 
+        applied: { type: Boolean, default: false },
+        confirmed: { type: Boolean, default: false }
+      }
     },
     
     accommodation: {
-      required: { type: Boolean, default: false },
-      checkIn: { type: Date }, 
-      checkOut: { type: Date }
+      required:  { type: Boolean, default: false },
+      is12March: { 
+        applied: { type: Boolean, default: false },
+        confirmed: { type: Boolean, default: false }
+      },
+      is13March: { 
+        applied: { type: Boolean, default: false },
+        confirmed: { type: Boolean, default: false }
+      },
+      is14March: { 
+        applied: { type: Boolean, default: false },
+        confirmed: { type: Boolean, default: false }
+      }
     }
-  },
-
-}, { timestamps: true });
+  }, { timestamps: true });
 
 module.exports = mongoose.model('Registration', RegistrationSchema);

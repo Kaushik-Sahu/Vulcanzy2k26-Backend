@@ -52,6 +52,7 @@ const RegistrationSchema = new mongoose.Schema({
         confirmed: { type: Boolean, default: false }
       }
     }
-  }, { timestamps: true });
+  }
+}, { timestamps: true });
 
 module.exports = mongoose.model('Registration', RegistrationSchema);

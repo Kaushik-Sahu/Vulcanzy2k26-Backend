@@ -1,5 +1,5 @@
-const { S3Client, PutObjectCommand } = require("@aws-sdk/client-s3");
-const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
+const { S3Client } = require("@aws-sdk/client-s3");
+const { createPresignedPost } = require("@aws-sdk/s3-presigned-post");
 const crypto = require("crypto");
 
 const s3Client = new S3Client({
@@ -12,24 +12,44 @@ const s3Client = new S3Client({
 
 exports.getPresignedUrl = async (req, res) => {
   try {
-    const { fileName, fileType } = req.body;
+    // 1. Get User ID from Middleware (Security)
+    const userId = req.user.Id;
 
-    if (!fileName || !fileType) {
-      return res.status(400).json({ message: "fileName and fileType are required" });
+    const { fileName } = req.body;
+
+    if (!fileName) {
+      return res.status(400).json({ message: "fileName is required" });
     }
 
-    const key = `uploads/${crypto.randomBytes(16).toString("hex")}-${fileName}`;
+    // Validate file extension and determine Content-Type
+    const extension = fileName.split('.').pop().toLowerCase();
+    const allowedTypes = { 'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp' };
+    const contentType = allowedTypes[extension];
 
-    const command = new PutObjectCommand({
+    if (!contentType) {
+      return res.status(400).json({ message: "Invalid file type. Only JPG, PNG, and WEBP are allowed." });
+    }
+
+    // 2. Generate Key with User ID (Sandbox Strategy)
+    // We include userId to track ownership and ensure uniqueness
+    const key = `uploads/${userId}-${Date.now()}-${crypto.randomBytes(8).toString("hex")}-${fileName}`;
+
+    // 3. File Size & Type Limits (The Hard Block)
+    const { url, fields } = await createPresignedPost(s3Client, {
       Bucket: process.env.AWS_S3_BUCKET_NAME,
       Key: key,
-      ContentType: fileType,
+      Conditions: [
+        ["content-length-range", 0, 5 * 1024 * 1024], // Limit: 0 to 5 MB
+        ["eq", "$Content-Type", contentType],          // Strict MIME type check
+        ["starts-with", "$key", "uploads/"]            // Ensure it goes to uploads folder
+      ],
+      Fields: {
+        "Content-Type": contentType,
+      },
+      Expires: 600, // URL expires in 10 minutes
     });
 
-    // URL expires in 60 minutes
-    const uploadUrl = await getSignedUrl(s3Client, command, { expiresIn: 3600 });
-
-    res.status(200).json({ uploadUrl, key });
+    res.status(200).json({ url, fields, key });
   } catch (error) {
     res.status(500).json({ message: "Error generating presigned URL", error: error.message });
   }

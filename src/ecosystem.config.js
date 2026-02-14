@@ -8,11 +8,15 @@ module.exports = {
     max_memory_restart: '800M',   
     env: {
       NODE_ENV: "development",
-      PORT: 4000
+      PORT: 4000,
+      CLIENT_URL: "http://localhost:5173",
+      SERVER_URL: "http://localhost:4000"
     },
     env_production: {
       NODE_ENV: "production",
-      PORT: 80                 
+      PORT: 80,
+      CLIENT_URL: "https://vulcanzy.nitandhra.ac.in",
+      SERVER_URL: "https://vulcanzy.nitandhra.ac.in"
     }
   }]
 };

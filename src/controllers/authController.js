@@ -1,14 +1,24 @@
 const client = require('../config/googleAuth');
 const User = require('../models/user.model');
-const Visitor = require('../models/visitor.model');
 const jwt = require('jsonwebtoken');
 
 exports.getGoogleAuthUrl = (req, res) => {
     const url = client.generateAuthUrl({
-        access_type: 'offline',
+        redirect_uri: `${process.env.SERVER_URL}/auth/google/signup-callback`,
         scope: [
             'openid',
             'https://www.googleapis.com/auth/userinfo.profile',
+            'https://www.googleapis.com/auth/userinfo.email'
+        ],
+    });
+    res.redirect(url);
+};
+
+exports.getGoogleLoginUrl = (req, res) => {
+    const url = client.generateAuthUrl({
+        redirect_uri: `${process.env.SERVER_URL}/auth/google/login-callback`,
+        scope: [
+            'openid',
             'https://www.googleapis.com/auth/userinfo.email'
         ],
     });
@@ -20,7 +30,10 @@ exports.googleSignUpCallback = async (req, res) => {
     let result;
 
     try {
-        const { tokens } = await client.getToken(code);
+        const { tokens } = await client.getToken({
+            code,
+            redirect_uri: `${process.env.SERVER_URL}/auth/google/signup-callback`
+        });
 
         const ticket = await client.verifyIdToken({
             idToken: tokens.id_token,
@@ -28,7 +41,7 @@ exports.googleSignUpCallback = async (req, res) => {
         });
 
         const payload = ticket.getPayload();
-        const { sub, name, email} = payload;
+        const {email} = payload;
 
         const isNitStudent = email.endsWith('@student.nitandhra.ac.in');
         
@@ -36,9 +49,7 @@ exports.googleSignUpCallback = async (req, res) => {
         result = await User.findOne({ email });
         
         if (result) {
-            return res.status(500).json({
-                message: "User already exists"
-            });
+            return res.redirect(`${process.env.CLIENT_URL || 'http://localhost:5173'}/login?error=user_exists`);
         }
 
         result = await User.create({
@@ -48,27 +59,6 @@ exports.googleSignUpCallback = async (req, res) => {
             role: isNitStudent ? 'Insider' : 'Outsider'
         });
 
-        let message;
-        let status;
-
-        if (isNitStudent) {
-            message = "nit ap student";
-            status = 200;
-        } else {
-            message = "visitor student";
-            status = 201;
-            
-            // Note: Visitor.create will fail if required fields (fullName, mobile, etc.) 
-            // are missing. Usually, you create this record after the user fills the form.
-            try {
-                const existingVisitor = await Visitor.findOne({ user: result._id });
-                if (!existingVisitor) {
-                    // await Visitor.create({ user: result._id }); 
-                }
-            } catch (vErr) {
-                console.error("Visitor stub creation skipped:", vErr.message);
-            }
-        }
         
         const token = jwt.sign(
             { Id: result._id },
@@ -79,13 +69,11 @@ exports.googleSignUpCallback = async (req, res) => {
         res.cookie('token', token, { 
             httpOnly: true, 
             secure: process.env.NODE_ENV === 'production',
-            sameSite: 'strict'
+            sameSite: 'lax'
         });
 
-        res.status(status).json({
-            message,
-            user: { name: result.displayName, email: result.email }
-        });
+        const redirectPath = isNitStudent ? '/events' : '/register';
+        res.redirect(`${process.env.CLIENT_URL || 'http://localhost:5173'}${redirectPath}`);
     } catch (error) {
         res.status(500).json({ error: "Authentication failed", details: error.message });
     }
@@ -96,7 +84,10 @@ exports.googleLogInCallback = async (req, res) => {
     let result;
 
     try {
-        const { tokens } = await client.getToken(code);
+        const { tokens } = await client.getToken({
+            code,
+            redirect_uri: `${process.env.SERVER_URL}/auth/google/login-callback`
+        });
 
         const ticket = await client.verifyIdToken({
             idToken: tokens.id_token,
@@ -118,19 +109,15 @@ exports.googleLogInCallback = async (req, res) => {
             res.cookie('token', token, { 
                 httpOnly: true, 
                 secure: process.env.NODE_ENV === 'production',
-                sameSite: 'strict'
+                sameSite: 'lax'
             });
 
-            return res.status(200).json({
-                message: "Login successful",
-                user: { name: result.displayName, email: result.email }
-            });
+            const redirectPath =  '/events';
+            return res.redirect(`${process.env.CLIENT_URL || 'http://localhost:5173'}${redirectPath}`);
         }
 
         else {
-            res.status(500).json({
-                message: "User does not exist"
-            })
+            return res.redirect(`${process.env.CLIENT_URL || 'http://localhost:5173'}/signup?error=user_not_found`);
         }
 
     } catch (error) {

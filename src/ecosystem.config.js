@@ -9,14 +9,14 @@ module.exports = {
     env: {
       NODE_ENV: "development",
       PORT: 4000,
-      CLIENT_URL: "http://localhost:5173",
+      CLIENT_URL: "http://localhost:3000",
       SERVER_URL: "http://localhost:4000"
     },
     env_production: {
       NODE_ENV: "production",
-      PORT: 80,
-      CLIENT_URL: "https://vulcanzy.nitandhra.ac.in",
-      SERVER_URL: "https://vulcanzy.nitandhra.ac.in"
+      PORT: 3000,
+      CLIENT_URL: "https://vulcanzy-2-k26-ecrm.vercel.app",
+      SERVER_URL: "https://vulcanzy2k26.ddns.net"
     }
   }]
 };

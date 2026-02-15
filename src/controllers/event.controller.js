@@ -63,6 +63,15 @@ const removeInterested = async (req, res) => {
 };
 
 const getInterestedCount = async (req, res) => {
+  try {
+    const { eventId } = req.query;
+    const event = await Event.findById(eventId).select('IntrestedCount');
+    if (!event) return res.status(404).json({ message: "Event not found" });
+
+    res.status(200).json({ interestedCount: event.IntrestedCount });
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching count", error: error.message });
+  }
 };
 
 module.exports = {

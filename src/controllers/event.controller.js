@@ -34,6 +34,32 @@ const addInterested = async (req, res) => {
 };
 
 const removeInterested = async (req, res) => {
+  try {
+    const { eventId } = req.body;
+    const userId = req.user.Id;
+
+    const event = await Event.findById(eventId);
+    if (!event) {
+      return res.status(404).json({ message: "Event not found" });
+    }
+
+    const initialLength = event.IntrestedBy.length;
+    event.IntrestedBy = event.IntrestedBy.filter(id => id.toString() !== userId);
+
+    if (event.IntrestedBy.length === initialLength) {
+      return res.status(400).json({ message: "User not in interested list" });
+    }
+
+    event.IntrestedCount = event.IntrestedBy.length;
+    await event.save();
+
+    res.status(200).json({ 
+      message: "Successfully removed from interested list", 
+      interestedCount: event.IntrestedCount 
+    });
+  } catch (error) {
+    res.status(500).json({ message: "Error removing interested", error: error.message });
+  }
 };
 
 const getInterestedCount = async (req, res) => {

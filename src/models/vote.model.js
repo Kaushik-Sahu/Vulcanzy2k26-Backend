@@ -8,13 +8,8 @@ const voteSchema = new mongoose.Schema({
   // --- WHAT ARE THEY VOTING FOR? ---
   event: { type: mongoose.Schema.Types.ObjectId, ref: 'Event', required: true },
 
-  // Copied for faster aggregation of "Best Organization"
-  organizer: { type: String, required: true }, 
-
   // --- THE RATING ---
-  score: { type: Number, required: true, min: 1, max: 5 },
-  
-  ipAddress: { type: String, select: false } 
+  score: { type: Number, required: true, min: 1, max: 5 }
 
 }, { timestamps: true });
 

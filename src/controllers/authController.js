@@ -41,7 +41,7 @@ exports.googleSignUpCallback = async (req, res) => {
         });
 
         const payload = ticket.getPayload();
-        const {email} = payload;
+        const {sub, name, email} = payload;
 
         const isNitStudent = email.endsWith('@student.nitandhra.ac.in');
         
@@ -49,7 +49,7 @@ exports.googleSignUpCallback = async (req, res) => {
         result = await User.findOne({ email });
         
         if (result) {
-            return res.redirect(`${process.env.CLIENT_URL || 'http://localhost:5173'}/login?error=user_exists`);
+            return res.redirect(`${process.env.CLIENT_URL || 'http://localhost:3000'}/login?error=user_exists`);
         }
 
         result = await User.create({
@@ -73,7 +73,7 @@ exports.googleSignUpCallback = async (req, res) => {
         });
 
         const redirectPath = isNitStudent ? '/events' : '/register';
-        res.redirect(`${process.env.CLIENT_URL || 'http://localhost:5173'}${redirectPath}`);
+        res.redirect(`${process.env.CLIENT_URL || 'http://localhost:3000'}${redirectPath}`);
     } catch (error) {
         res.status(500).json({ error: "Authentication failed", details: error.message });
     }
@@ -95,7 +95,7 @@ exports.googleLogInCallback = async (req, res) => {
         });
 
         const payload = ticket.getPayload();
-        const { sub, name, email} = payload;
+        const { email} = payload;
         
         // Check if user exists, otherwise create a new one
         result = await User.findOne({ email });
@@ -113,11 +113,11 @@ exports.googleLogInCallback = async (req, res) => {
             });
 
             const redirectPath =  '/events';
-            return res.redirect(`${process.env.CLIENT_URL || 'http://localhost:5173'}${redirectPath}`);
+            return res.redirect(`${process.env.CLIENT_URL || 'http://localhost:3000'}${redirectPath}`);
         }
 
         else {
-            return res.redirect(`${process.env.CLIENT_URL || 'http://localhost:5173'}/signup?error=user_not_found`);
+            return res.redirect(`${process.env.CLIENT_URL || 'http://localhost:3000'}/signup?error=user_not_found`);
         }
 
     } catch (error) {

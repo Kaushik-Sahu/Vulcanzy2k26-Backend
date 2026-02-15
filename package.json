@@ -21,6 +21,8 @@
   "homepage": "https://github.com/Kaushik-Sahu/Vulcanzy2k26-Backend#readme",
   "description": "",
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.990.0",
+    "@aws-sdk/s3-presigned-post": "^3.990.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",

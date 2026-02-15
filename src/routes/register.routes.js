@@ -1,11 +1,12 @@
 const express = require('express');
-const register_info = require('../controllers/register.controller');
+const { register_info, uploadPaymentScreenshot } = require('../controllers/register.controller');
 const authMiddleware = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
 
 router.post("/", authMiddleware ,register_info);
+router.post("/payment", authMiddleware, uploadPaymentScreenshot);
 
 module.exports = router;
 
@@ -21,6 +22,7 @@ Expected Request JSON for POST /register:
   },
   "college": {
     "name": "String",
+    "city": "String",
     "state": "String",
     "district": "String",
     "department": "String",
@@ -39,5 +41,10 @@ Expected Request JSON for POST /register:
       "is14March": { "applied": boolean }
     }
   }
+}
+
+Expected Request JSON for POST /register/payment:
+{
+  "paymentUrl": "String (S3 URL from /s3/generate-url)"
 }
 */

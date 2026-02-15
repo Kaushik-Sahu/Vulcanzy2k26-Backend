@@ -64,11 +64,24 @@ const removeInterested = async (req, res) => {
 
 const getInterestedCount = async (req, res) => {
   try {
-    const { eventId } = req.query;
-    const event = await Event.findById(eventId).select('IntrestedCount');
-    if (!event) return res.status(404).json({ message: "Event not found" });
+    const { ids } = req.query;
 
-    res.status(200).json({ interestedCount: event.IntrestedCount });
+    if (!ids) {
+      return res.status(400).json({ message: "Event IDs are required" });
+    }
+
+    // Split comma-separated string into an array
+    const idArray = ids.split(',');
+
+    const events = await Event.find({ _id: { $in: idArray } }).select('IntrestedCount');
+
+    // Map results to an object for easy lookup: { eventId: count }
+    const counts = events.reduce((acc, event) => {
+      acc[event._id] = event.IntrestedCount;
+      return acc;
+    }, {});
+
+    res.status(200).json(counts);
   } catch (error) {
     res.status(500).json({ message: "Error fetching count", error: error.message });
   }

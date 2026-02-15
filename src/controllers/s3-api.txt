@@ -1,0 +1,32 @@
+S3 Upload API
+Base URL: /api/s3
+
+--------------------------------------------------------------------------------------
+
+Generate Pre-Signed Upload URL
+POST /generate-url
+
+Example Body:
+{
+"fileName": "profile.jpg"
+}
+
+200
+Example Response:
+{
+"url": "https://bucket.s3.amazonaws.com
+",
+"fields": {
+"key": "uploads/userId-timestamp-random-profile.jpg",
+"Content-Type": "image/jpeg",
+"...": "other required S3 fields"
+},
+"key": "uploads/userId-timestamp-random-profile.jpg"
+}
+
+400 → fileName missing / invalid file type
+500 → Server error
+
+
+--------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------

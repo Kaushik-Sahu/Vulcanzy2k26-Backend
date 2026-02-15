@@ -1,0 +1,54 @@
+Event API
+Base URL: /api/events
+
+--------------------------------------------------------------------------------------
+
+Get Interested Count
+GET /get-interested-count?ids=65a1b2c3d4e5,65a1b2c3d4f6
+
+200
+Example Response:
+{
+"65a1b2c3d4e5": 12,
+"65a1b2c3d4f6": 5
+}
+
+400 → Missing IDs
+500 → Server error
+
+--------------------------------------------------------------------------------------
+
+Add Interested
+POST /add-interested
+
+Example Body:
+{
+"eventId": "65a1b2c3d4e5"
+}
+
+200
+Example Response:
+{
+"interestedCount": 13
+}
+
+--------------------------------------------------------------------------------------
+
+Remove Interested
+POST /remove-interested
+
+Example Body:
+{
+"eventId": "65a1b2c3d4e5"
+}
+
+200
+Example Response:
+{
+"interestedCount": 12
+}
+
+--------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------
+
+

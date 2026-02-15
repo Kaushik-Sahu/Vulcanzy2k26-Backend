@@ -18,6 +18,7 @@ const RegistrationSchema = new mongoose.Schema({
 
   college: {
     name: { type: String, required: true },
+    city: { type: String },
     state: { type: String },    
     district: { type: String },
     department: { type: String },
@@ -51,7 +52,9 @@ const RegistrationSchema = new mongoose.Schema({
         applied: { type: Boolean, default: false },
         confirmed: { type: Boolean, default: false }
       }
-    }
+    },
+    paymentUrl: { type: String }, // Optional: Can be uploaded later
+    totalAmount: { type: Number, default: 0 } // Calculated based on selection
   }
 }, { timestamps: true });
 

@@ -90,10 +90,6 @@ const register_info = async (req, res) => {
       }
     }
 
-    // 2. Move files from Temp to Verified folder
-    const verifiedAdhaarUrl = await moveFileToVerified(personal?.adhaarUrl, userId, 'adhaar');
-    const verifiedIdCardUrl = await moveFileToVerified(college?.idCardUrl, userId, 'idCard');
-
     // 3. Security: Sanitize Input (Whitelist allowed fields)
     // We manually construct the object to prevent "Mass Assignment" attacks.
     // Users cannot set 'confirmed: true' or inject arbitrary fields.
@@ -104,6 +100,7 @@ const register_info = async (req, res) => {
 
     const is13MarchPass = selection?.dayPass?.is13March?.applied || false;
     const is14MarchPass = selection?.dayPass?.is14March?.applied || false;
+    const dayPassApplied = is13MarchPass || is14MarchPass;
 
     const accRequired = selection?.accommodation?.required || false;
     const is12MarchAcc = selection?.accommodation?.is12March?.applied || false;
@@ -119,6 +116,25 @@ const register_info = async (req, res) => {
         if (is13MarchAcc) totalAmount += ACCOMMODATION_PRICE;
         if (is14MarchAcc) totalAmount += ACCOMMODATION_PRICE;
     }
+
+    // 2. Validate Payment Uploads
+    if (dayPassApplied && !selection?.dayPass?.paymentUrl) {
+        return res.status(400).json({ message: "Payment screenshot for Day Pass is required." });
+    }
+    if (accRequired && !selection?.accommodation?.paymentUrl) {
+        return res.status(400).json({ message: "Payment screenshot for Accommodation is required." });
+    }
+
+    // 3. Move files from Temp to Verified folder
+    const verifiedAdhaarUrl = await moveFileToVerified(personal?.adhaarUrl, userId, 'adhaar');
+    const verifiedIdCardUrl = await moveFileToVerified(college?.idCardUrl, userId, 'idCard');
+    
+    const verifiedDayPassPaymentUrl = dayPassApplied 
+        ? await moveFileToVerified(selection?.dayPass?.paymentUrl, userId, 'dayPassPayment') 
+        : null;
+    const verifiedAccommodationPaymentUrl = accRequired 
+        ? await moveFileToVerified(selection?.accommodation?.paymentUrl, userId, 'accommodationPayment') 
+        : null;
 
     const safeData = {
       user: userId, // Force the user ID from the token
@@ -146,13 +162,21 @@ const register_info = async (req, res) => {
       selection: {
         dayPass: {
           is13March: { applied: is13MarchPass },
-          is14March: { applied: is14MarchPass }
+          is14March: { applied: is14MarchPass },
+          payment: {
+            url: verifiedDayPassPaymentUrl,
+            confirmed: false
+          }
         },
         accommodation: {
           required: accRequired,
           is12March: { applied: is12MarchAcc },
           is13March: { applied: is13MarchAcc },
-          is14March: { applied: is14MarchAcc }
+          is14March: { applied: is14MarchAcc },
+          payment: {
+            url: verifiedAccommodationPaymentUrl,
+            confirmed: false
+          }
         },
         totalAmount: totalAmount
       }
@@ -173,32 +197,4 @@ const register_info = async (req, res) => {
   }
 };
 
-const uploadPaymentScreenshot = async (req, res) => {
-  console.log("[RegisterController] Uploading payment screenshot...");
-  try {
-    const userId = req.user.Id;
-    const { paymentUrl } = req.body;
-
-    if (!paymentUrl) {
-      return res.status(400).json({ message: "Payment URL is required" });
-    }
-
-    const visitor = await Visitor.findOne({ user: userId });
-    if (!visitor) {
-      return res.status(404).json({ message: "Registration not found. Please register first." });
-    }
-
-    const verifiedPaymentUrl = await moveFileToVerified(paymentUrl, userId, 'payment');
-
-    visitor.selection.paymentUrl = verifiedPaymentUrl;
-    await visitor.save();
-
-    console.log("[RegisterController] Payment screenshot saved for user:", userId);
-    res.status(200).json({ message: "Payment screenshot uploaded successfully", paymentUrl: verifiedPaymentUrl });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Internal Server Error" });
-  }
-};
-
-module.exports = { register_info, uploadPaymentScreenshot };
+module.exports = { register_info };

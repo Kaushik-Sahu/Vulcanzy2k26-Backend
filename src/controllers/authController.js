@@ -52,17 +52,17 @@ exports.googleSignUpCallback = async (req, res) => {
         result = await User.findOne({ email });
         
         if (result) {
-            console.log("[AuthController] User already exists. Redirecting to login error.");
+            console.log("[AuthController] User already exists. Logging in...");
             return res.redirect(`${process.env.CLIENT_URL || 'http://localhost:3000'}/login?error=user_exists`);
+        } else {
+            console.log("[AuthController] Creating new user:", email);
+            result = await User.create({
+                googleId: sub,
+                displayName: name,
+                email,
+                role: isNitStudent ? 'Insider' : 'Outsider'
+            });
         }
-
-        console.log("[AuthController] Creating new user:", email);
-        result = await User.create({
-            googleId: sub,
-            displayName: name,
-            email,
-            role: isNitStudent ? 'Insider' : 'Outsider'
-        });
 
         
         const token = jwt.sign(
@@ -83,7 +83,8 @@ exports.googleSignUpCallback = async (req, res) => {
         const redirectPath = isNitStudent ? '/events' : '/register';
         res.redirect(`${process.env.CLIENT_URL || 'http://localhost:3000'}${redirectPath}`);
     } catch (error) {
-        res.status(500).json({ error: "Authentication failed", details: error.message });
+        console.error("[AuthController] Signup Error:", error.message);
+        res.redirect(`${process.env.CLIENT_URL || 'http://localhost:3000'}/login?error=auth_failed`);
     }
 };
 
@@ -135,6 +136,7 @@ exports.googleLogInCallback = async (req, res) => {
         }
 
     } catch (error) {
-        res.status(500).json({ error: "Authentication failed", details: error.message });
+        console.error("[AuthController] Login Error:", error.message);
+        res.redirect(`${process.env.CLIENT_URL || 'http://localhost:3000'}/login?error=auth_failed`);
     }
 };

@@ -9,8 +9,6 @@ const router = express.Router();
 router.post("/", authMiddleware, limiter, register_info);
 router.post("/payment", authMiddleware, limiter, uploadPaymentScreenshot);
 
-module.exports = router;
-
 /*
 Expected Request JSON for POST /register:
 {

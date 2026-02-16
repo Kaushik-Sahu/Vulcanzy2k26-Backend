@@ -8,6 +8,8 @@ const router = express.Router();
 
 router.post("/", authMiddleware, limiter, register_info);
 
+module.exports = router;
+
 /*
 Expected Request JSON for POST /register:
 {

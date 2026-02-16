@@ -1,6 +1,8 @@
-const { S3Client } = require("@aws-sdk/client-s3");
+const { S3Client, GetObjectCommand } = require("@aws-sdk/client-s3");
 const { createPresignedPost } = require("@aws-sdk/s3-presigned-post");
+const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 const crypto = require("crypto");
+const Visitor = require('../models/visitor.model');
 
 const s3Client = new S3Client({
   region: process.env.AWS_REGION,
@@ -24,11 +26,11 @@ exports.getPresignedUrl = async (req, res) => {
 
     // Validate file extension and determine Content-Type
     const extension = fileName.split('.').pop().toLowerCase();
-    const allowedTypes = { 'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp' };
+    const allowedTypes = { 'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp', 'pdf': 'application/pdf' };
     const contentType = allowedTypes[extension];
 
     if (!contentType) {
-      return res.status(400).json({ message: "Invalid file type. Only JPG, PNG, and WEBP are allowed." });
+      return res.status(400).json({ message: "Invalid file type. Only JPG, PNG, WEBP, and PDF are allowed." });
     }
 
     // 2. Generate Key with User ID (Sandbox Strategy)
@@ -55,5 +57,52 @@ exports.getPresignedUrl = async (req, res) => {
   } catch (error) {
     console.error("[S3Controller] Error:", error.message);
     res.status(500).json({ message: "Error generating presigned URL", error: error.message });
+  }
+};
+
+exports.getPresignedViewUrl = async (req, res) => {
+  console.log("[S3Controller] Generating View URL...");
+  try {
+    const { fileUrl, userId } = req.body;
+
+    // If userId is provided, return payment URLs for that user
+    if (userId) {
+      const visitor = await Visitor.findOne({ user: userId });
+      if (!visitor) {
+        return res.status(404).json({ message: "Visitor registration not found" });
+      }
+
+      const generateSigned = async (fullUrl) => {
+        if (!fullUrl) return null;
+        const urlParts = fullUrl.split('.com/');
+        if (urlParts.length < 2) return null;
+        const key = decodeURIComponent(urlParts[1]);
+        const command = new GetObjectCommand({ Bucket: process.env.AWS_S3_BUCKET_NAME, Key: key });
+        return await getSignedUrl(s3Client, command, { expiresIn: 3600 });
+      };
+
+      const dayPassUrl = await generateSigned(visitor.selection?.dayPass?.payment?.url);
+      const accommodationUrl = await generateSigned(visitor.selection?.accommodation?.payment?.url);
+
+      return res.status(200).json({ dayPassUrl, accommodationUrl });
+    }
+
+    if (!fileUrl) {
+      return res.status(400).json({ message: "File URL or User ID is required" });
+    }
+
+    // Extract Key from URL (Assumes standard S3 URL format)
+    const urlParts = fileUrl.split('.com/');
+    if (urlParts.length < 2) return res.status(400).json({ message: "Invalid S3 URL" });
+    
+    const key = decodeURIComponent(urlParts[1]);
+
+    const command = new GetObjectCommand({ Bucket: process.env.AWS_S3_BUCKET_NAME, Key: key });
+    const url = await getSignedUrl(s3Client, command, { expiresIn: 3600 }); // URL valid for 1 hour
+
+    res.status(200).json({ url });
+  } catch (error) {
+    console.error("[S3Controller] Error generating view URL:", error.message);
+    res.status(500).json({ message: "Error generating view URL", error: error.message });
   }
 };

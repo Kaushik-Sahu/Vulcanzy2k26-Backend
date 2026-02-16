@@ -1,12 +1,13 @@
 const express = require('express');
 const { register_info, uploadPaymentScreenshot } = require('../controllers/register.controller');
 const authMiddleware = require('../middleware/authMiddleware');
+const limiter = require('../middleware/rateLimiter');
 
 const router = express.Router();
 
 
-router.post("/", authMiddleware ,register_info);
-router.post("/payment", authMiddleware, uploadPaymentScreenshot);
+router.post("/", authMiddleware, limiter, register_info);
+router.post("/payment", authMiddleware, limiter, uploadPaymentScreenshot);
 
 module.exports = router;
 

@@ -59,6 +59,7 @@ const moveFileToVerified = async (fileUrl, userId, docType) => {
 };
 
 const register_info = async (req, res) => {
+    console.log("[RegisterController] Processing registration...");
     try {
     // 1. Security: Ensure we are registering the logged-in user
     // req.user is populated by the authMiddleware
@@ -67,9 +68,11 @@ const register_info = async (req, res) => {
     // Check if user exists and is an Outsider
     const user = await User.findById(userId);
     if (!user) {
+      console.log("[RegisterController] User not found in DB:", userId);
       return res.status(404).json({ message: "User not found." });
     }
     if (user.role !== 'Outsider') {
+      console.log("[RegisterController] Non-Outsider tried to register:", user.role);
       return res.status(403).json({ message: "Only external participants (Outsiders) need to register." });
     }
 
@@ -157,6 +160,7 @@ const register_info = async (req, res) => {
 
     const result = await Visitor.create(safeData);
 
+    console.log("[RegisterController] Registration successful for user:", userId);
     res.status(201).json({ totalAmount: totalAmount, message: "Registration successful" });
 
   } catch (error) {
@@ -170,6 +174,7 @@ const register_info = async (req, res) => {
 };
 
 const uploadPaymentScreenshot = async (req, res) => {
+  console.log("[RegisterController] Uploading payment screenshot...");
   try {
     const userId = req.user.Id;
     const { paymentUrl } = req.body;
@@ -188,6 +193,7 @@ const uploadPaymentScreenshot = async (req, res) => {
     visitor.selection.paymentUrl = verifiedPaymentUrl;
     await visitor.save();
 
+    console.log("[RegisterController] Payment screenshot saved for user:", userId);
     res.status(200).json({ message: "Payment screenshot uploaded successfully", paymentUrl: verifiedPaymentUrl });
   } catch (error) {
     console.error(error);

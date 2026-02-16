@@ -11,6 +11,7 @@ const s3Client = new S3Client({
 });
 
 exports.getPresignedUrl = async (req, res) => {
+  console.log("[S3Controller] Generating Presigned URL...");
   try {
     // 1. Get User ID from Middleware (Security)
     const userId = req.user.Id;
@@ -49,8 +50,10 @@ exports.getPresignedUrl = async (req, res) => {
       Expires: 600, // URL expires in 10 minutes
     });
 
+    console.log("[S3Controller] URL generated successfully for:", fileName);
     res.status(200).json({ url, fields, key });
   } catch (error) {
+    console.error("[S3Controller] Error:", error.message);
     res.status(500).json({ message: "Error generating presigned URL", error: error.message });
   }
 };

@@ -2,6 +2,7 @@ const Event = require('../models/event.model');
 
 const addInterested = async (req, res) => {
   try {
+    console.log("[EventController] Adding interested user...");
     const { eventId } = req.body;
     const userId = req.user.Id; // Extracted from JWT via authMiddleware
 
@@ -24,6 +25,7 @@ const addInterested = async (req, res) => {
     event.IntrestedCount = event.IntrestedBy.length;
     await event.save();
 
+    console.log(`[EventController] User ${userId} interested in event ${eventId}`);
     res.status(200).json({ 
       message: "Successfully added to interested list", 
       interestedCount: event.IntrestedCount 
@@ -35,6 +37,7 @@ const addInterested = async (req, res) => {
 
 const removeInterested = async (req, res) => {
   try {
+    console.log("[EventController] Removing interested user...");
     const { eventId } = req.body;
     const userId = req.user.Id;
 
@@ -53,6 +56,7 @@ const removeInterested = async (req, res) => {
     event.IntrestedCount = event.IntrestedBy.length;
     await event.save();
 
+    console.log(`[EventController] User ${userId} removed from event ${eventId}`);
     res.status(200).json({ 
       message: "Successfully removed from interested list", 
       interestedCount: event.IntrestedCount 
@@ -64,6 +68,7 @@ const removeInterested = async (req, res) => {
 
 const getInterestedCount = async (req, res) => {
   try {
+    console.log("[EventController] Fetching interested counts...");
     const { ids } = req.query;
 
     if (!ids) {

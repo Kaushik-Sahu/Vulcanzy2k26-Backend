@@ -3,6 +3,7 @@ const User = require('../models/user.model');
 const jwt = require('jsonwebtoken');
 
 exports.getGoogleAuthUrl = (req, res) => {
+    console.log("[AuthController] Generating Google Signup URL...");
     const url = client.generateAuthUrl({
         redirect_uri: `${process.env.SERVER_URL}/auth/google/signup-callback`,
         scope: [
@@ -15,6 +16,7 @@ exports.getGoogleAuthUrl = (req, res) => {
 };
 
 exports.getGoogleLoginUrl = (req, res) => {
+    console.log("[AuthController] Generating Google Login URL...");
     const url = client.generateAuthUrl({
         redirect_uri: `${process.env.SERVER_URL}/auth/google/login-callback`,
         scope: [
@@ -26,6 +28,7 @@ exports.getGoogleLoginUrl = (req, res) => {
 };
 
 exports.googleSignUpCallback = async (req, res) => {
+    console.log("[AuthController] Google Signup Callback hit.");
     const { code } = req.query;
     let result;
 
@@ -49,9 +52,11 @@ exports.googleSignUpCallback = async (req, res) => {
         result = await User.findOne({ email });
         
         if (result) {
+            console.log("[AuthController] User already exists. Redirecting to login error.");
             return res.redirect(`${process.env.CLIENT_URL || 'http://localhost:3000'}/login?error=user_exists`);
         }
 
+        console.log("[AuthController] Creating new user:", email);
         result = await User.create({
             googleId: sub,
             displayName: name,
@@ -65,12 +70,15 @@ exports.googleSignUpCallback = async (req, res) => {
             process.env.JWT_SECRET
         );
 
-        // Set secure httpOnly cookie
-        res.cookie('token', token, { 
+        const cookieOptions = { 
             httpOnly: true, 
             secure: process.env.NODE_ENV === 'production',
             sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax'
-        });
+        };
+        console.log("[AuthController] Setting Cookie with options:", cookieOptions);
+
+        // Set secure httpOnly cookie
+        res.cookie('token', token, cookieOptions);
 
         const redirectPath = isNitStudent ? '/events' : '/register';
         res.redirect(`${process.env.CLIENT_URL || 'http://localhost:3000'}${redirectPath}`);
@@ -80,6 +88,7 @@ exports.googleSignUpCallback = async (req, res) => {
 };
 
 exports.googleLogInCallback = async (req, res) => {
+    console.log("[AuthController] Google Login Callback hit.");
     const { code } = req.query;
     let result;
 
@@ -101,22 +110,27 @@ exports.googleLogInCallback = async (req, res) => {
         result = await User.findOne({ email });
         
         if (result) {
+            console.log("[AuthController] User found:", email);
             const token = jwt.sign(
                 { Id: result._id },
                 process.env.JWT_SECRET
             );
             
-            res.cookie('token', token, { 
+            const cookieOptions = { 
                 httpOnly: true, 
                 secure: process.env.NODE_ENV === 'production',
                 sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax'
-            });
+            };
+            console.log("[AuthController] Setting Cookie with options:", cookieOptions);
+
+            res.cookie('token', token, cookieOptions);
 
             const redirectPath =  '/events';
             return res.redirect(`${process.env.CLIENT_URL || 'http://localhost:3000'}${redirectPath}`);
         }
 
         else {
+            console.log("[AuthController] User not found for login:", email);
             return res.redirect(`${process.env.CLIENT_URL || 'http://localhost:3000'}/signup?error=user_not_found`);
         }
 

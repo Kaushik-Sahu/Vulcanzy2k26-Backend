@@ -11,8 +11,11 @@ const limiter = require('./middleware/rateLimiter');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Trust proxy is required for secure cookies to work behind a reverse proxy (Nginx, Vercel, etc.)
+app.set('trust proxy', 1);
+
 app.use(cors({
-  origin: process.env.CLIENT_URL || "http://localhost:4000", // enter frontend here
+  origin: process.env.CLIENT_URL || "http://localhost:3000", // Default to standard frontend port
   credentials: true
 }));
 

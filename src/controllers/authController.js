@@ -53,7 +53,6 @@ exports.googleSignUpCallback = async (req, res) => {
         
         if (result) {
             console.log("[AuthController] User already exists. Logging in...");
-            return res.redirect(`${process.env.CLIENT_URL || 'http://localhost:3000'}/login?error=user_exists`);
         } else {
             console.log("[AuthController] Creating new user:", email);
             result = await User.create({
@@ -72,8 +71,8 @@ exports.googleSignUpCallback = async (req, res) => {
 
         const cookieOptions = { 
             httpOnly: true, 
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax'
+            secure: true, // Always true for cross-domain (requires HTTPS or localhost)
+            sameSite: 'none' // Always none for cross-domain
         };
         console.log("[AuthController] Setting Cookie with options:", cookieOptions);
 
@@ -81,7 +80,7 @@ exports.googleSignUpCallback = async (req, res) => {
         res.cookie('token', token, cookieOptions);
 
         const redirectPath = isNitStudent ? '/events' : '/register';
-        res.redirect(`${process.env.CLIENT_URL || 'http://localhost:3000'}${redirectPath}`);
+        res.redirect(`${process.env.CLIENT_URL || 'http://localhost:3000'}${redirectPath}?token=${token}`);
     } catch (error) {
         console.error("[AuthController] Signup Error:", error.message);
         res.redirect(`${process.env.CLIENT_URL || 'http://localhost:3000'}/login?error=auth_failed`);
@@ -119,15 +118,15 @@ exports.googleLogInCallback = async (req, res) => {
             
             const cookieOptions = { 
                 httpOnly: true, 
-                secure: process.env.NODE_ENV === 'production',
-                sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax'
+                secure: true, // Always true for cross-domain
+                sameSite: 'none' // Always none for cross-domain
             };
             console.log("[AuthController] Setting Cookie with options:", cookieOptions);
 
             res.cookie('token', token, cookieOptions);
 
             const redirectPath =  '/events';
-            return res.redirect(`${process.env.CLIENT_URL || 'http://localhost:3000'}${redirectPath}`);
+            return res.redirect(`${process.env.CLIENT_URL || 'http://localhost:3000'}${redirectPath}?token=${token}`);
         }
 
         else {

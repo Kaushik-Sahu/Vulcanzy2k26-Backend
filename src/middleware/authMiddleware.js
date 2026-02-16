@@ -1,12 +1,16 @@
 const jwt = require('jsonwebtoken');
 
 const authMiddleware = (req, res, next) => {
-    const token = req.cookies.token;
+    // Check Body (primary), Headers (Bearer), Query, or Cookies (legacy)
+    const token = req.body.token || 
+                  (req.headers.authorization && req.headers.authorization.split(" ")[1]) || 
+                  req.query.token ||
+                  req.cookies.token;
 
     console.log(`[AuthMiddleware] Checking token for path: ${req.path}`);
 
     if (!token) {
-        console.log("[AuthMiddleware] No token found in cookies.");
+        console.log("[AuthMiddleware] No token found in body, headers, or cookies.");
         return res.status(401).json({ message: "unauthorized access" });
     }
 

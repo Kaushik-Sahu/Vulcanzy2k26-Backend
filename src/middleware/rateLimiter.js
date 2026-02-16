@@ -6,11 +6,15 @@ const limiter = rateLimit({
 	standardHeaders: 'draft-7',
 	legacyHeaders: false,
     keyGenerator: (req) => {
-        // Rate limit based on the 'token' cookie if present
-        if (req.cookies && req.cookies.token) {
-            return req.cookies.token;
+        // Rate limit based on the token if present (Body, Headers, or Cookie)
+        const token = req.body.token || 
+                      (req.headers.authorization && req.headers.authorization.split(" ")[1]) || 
+                      (req.cookies && req.cookies.token);
+
+        if (token) {
+            return token;
         }
-        // Fallback to IP address if no cookie is present
+        // Fallback to IP address if no token is present
         return req.ip;
     },
     handler: (req, res, next, options) => {

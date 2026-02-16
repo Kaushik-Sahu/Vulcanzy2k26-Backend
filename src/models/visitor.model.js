@@ -35,6 +35,10 @@ const RegistrationSchema = new mongoose.Schema({
       is14March: { 
         applied: { type: Boolean, default: false },
         confirmed: { type: Boolean, default: false }
+      },
+      payment: { 
+        url: { type: String ,require:true},
+        confirmed: { type: Boolean, default: false }
       }
     },
     
@@ -51,9 +55,12 @@ const RegistrationSchema = new mongoose.Schema({
       is14March: { 
         applied: { type: Boolean, default: false },
         confirmed: { type: Boolean, default: false }
+      },
+      payment: { 
+        url: { type: String , require:true},
+        confirmed: { type: Boolean, default: false }
       }
     },
-    paymentUrl: { type: String }, // Optional: Can be uploaded later
     totalAmount: { type: Number, default: 0 } // Calculated based on selection
   }
 }, { timestamps: true });

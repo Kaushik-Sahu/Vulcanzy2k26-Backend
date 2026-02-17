@@ -102,8 +102,8 @@ const register_info = async (req, res) => {
     // Users cannot set 'confirmed: true' or inject arbitrary fields.
 
     // Calculate Total Amount
-    const DAY_PASS_PRICE = 100;
-    const ACCOMMODATION_PRICE = 500 ;
+    const DAY_PASS_PRICE = 151;
+    const ACCOMMODATION_PRICE = 150 ;
 
     const is13MarchPass = selection?.dayPass?.is13March?.applied || false;
     const is14MarchPass = selection?.dayPass?.is14March?.applied || false;

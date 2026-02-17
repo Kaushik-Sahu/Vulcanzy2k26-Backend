@@ -3,6 +3,7 @@ const { createPresignedPost } = require("@aws-sdk/s3-presigned-post");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 const crypto = require("crypto");
 const Visitor = require('../models/visitor.model');
+const UploadUsage = require('../models/uploadUsage.model');
 
 const s3Client = new S3Client({
   region: process.env.AWS_REGION,
@@ -22,6 +23,13 @@ exports.getPresignedUrl = async (req, res) => {
     const existingVisitor = await Visitor.findOne({ user: userId });
     if (existingVisitor) {
       return res.status(409).json({ message: "You have already registered. Cannot upload new files." });
+    }
+
+    // Check Daily Upload Limit (30 per day)
+    const today = new Date().toISOString().split('T')[0];
+    const usage = await UploadUsage.findOne({ user: userId, date: today });
+    if (usage && usage.count >= 30) {
+      return res.status(429).json({ message: "Daily upload limit reached (30 files/day)." });
     }
 
     const { fileName } = req.body;
@@ -60,6 +68,13 @@ exports.getPresignedUrl = async (req, res) => {
       },
       Expires: 600, // URL expires in 10 minutes
     });
+
+    // Increment usage count
+    await UploadUsage.findOneAndUpdate(
+      { user: userId, date: today },
+      { $inc: { count: 1 } },
+      { upsert: true, new: true }
+    );
 
     console.log("[S3Controller] URL generated successfully for:", fileName);
     res.status(200).json({ url, fields, key });

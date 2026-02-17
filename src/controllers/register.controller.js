@@ -38,7 +38,7 @@ const moveFileToVerified = async (fileUrl, userId, docType) => {
     // 2. Copy Object to new location
     await s3Client.send(new CopyObjectCommand({
       Bucket: bucketName,
-      CopySource: `${bucketName}/${oldKey}`, // Source format: Bucket/Key
+      CopySource: `${bucketName}/${encodeURIComponent(oldKey)}`, // Source format: Bucket/Key
       Key: newKey
     }));
 
@@ -64,6 +64,12 @@ const register_info = async (req, res) => {
     // 1. Security: Ensure we are registering the logged-in user
     // req.user is populated by the authMiddleware
     const userId = req.user.Id;
+
+    // Check if already registered to prevent file overwrites
+    const existingVisitor = await Visitor.findOne({ user: userId });
+    if (existingVisitor) {
+      return res.status(409).json({ message: "You have already registered." });
+    }
 
     // Check if user exists and is an Outsider
     const user = await User.findById(userId);

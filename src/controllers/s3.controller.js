@@ -18,6 +18,12 @@ exports.getPresignedUrl = async (req, res) => {
     // 1. Get User ID from Middleware (Security)
     const userId = req.user.Id;
 
+    // Check if user is already registered
+    const existingVisitor = await Visitor.findOne({ user: userId });
+    if (existingVisitor) {
+      return res.status(409).json({ message: "You have already registered. Cannot upload new files." });
+    }
+
     const { fileName } = req.body;
 
     if (!fileName) {

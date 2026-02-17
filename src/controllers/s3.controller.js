@@ -33,9 +33,12 @@ exports.getPresignedUrl = async (req, res) => {
       return res.status(400).json({ message: "Invalid file type. Only JPG, PNG, WEBP, and PDF are allowed." });
     }
 
+    // SANITIZE FILENAME: Remove spaces and special chars to prevent S3 issues
+    const sanitizedFileName = fileName.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9.\-_]/g, '');
+
     // 2. Generate Key with User ID (Sandbox Strategy)
     // We include userId to track ownership and ensure uniqueness
-    const key = `uploads/${userId}-${Date.now()}-${crypto.randomBytes(8).toString("hex")}-${fileName}`;
+    const key = `uploads/${userId}-${Date.now()}-${crypto.randomBytes(8).toString("hex")}-${sanitizedFileName}`;
 
     // 3. File Size & Type Limits (The Hard Block)
     const { url, fields } = await createPresignedPost(s3Client, {

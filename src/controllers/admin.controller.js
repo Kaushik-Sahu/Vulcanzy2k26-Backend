@@ -1,0 +1,117 @@
+const Visitor = require('../models/visitor.model');
+const User = require('../models/user.model');
+
+// 1. Get users with pending payments (at least one uploaded but not confirmed)
+exports.getPaymentStatus = async (req, res) => {
+  try {
+    // Find visitors where at least one payment is uploaded AND not confirmed
+    const visitors = await Visitor.find({
+      $or: [
+        { 
+          'selection.dayPass.payment.url': { $exists: true, $ne: null }, 
+          'selection.dayPass.payment.confirmed': false 
+        },
+        { 
+          'selection.accommodation.payment.url': { $exists: true, $ne: null }, 
+          'selection.accommodation.payment.confirmed': false 
+        }
+      ]
+    }).populate('user', 'email');
+
+    const results = visitors.map(v => {
+      const dpConfirmed = v.selection?.dayPass?.payment?.confirmed || false;
+      const accConfirmed = v.selection?.accommodation?.payment?.confirmed || false;
+      
+      return {
+        userId: v.user?._id,
+        visitorId: v._id,
+        name: v.personal.fullName,
+        email: v.user?.email,
+        paymentStatus: {
+            dayPass: dpConfirmed ? 'Confirmed' : 'Not Confirmed',
+            accommodation: accConfirmed ? 'Confirmed' : 'Not Confirmed'
+        }
+      };
+    });
+
+    res.status(200).json(results);
+  } catch (error) {
+    console.error("Error in getPaymentStatus:", error);
+    res.status(500).json({ message: "Internal Server Error" });
+  }
+};
+
+// 2. Get users with BOTH payments confirmed (Admin Route 2)
+exports.getFullyConfirmedUsers = async (req, res) => {
+  try {
+    const visitors = await Visitor.find({
+      'selection.dayPass.payment.confirmed': true,
+      'selection.accommodation.payment.confirmed': true
+    }).populate('user', 'email');
+
+    const results = visitors.map(v => ({
+      userId: v.user?._id,
+      visitorId: v._id,
+      name: v.personal.fullName,
+      email: v.user?.email
+    }));
+
+    res.status(200).json(results);
+  } catch (error) {
+    console.error("Error in getFullyConfirmedUsers:", error);
+    res.status(500).json({ message: "Internal Server Error" });
+  }
+};
+
+// 3. Get specific user details by User ID (Admin Route 3)
+exports.getUserDetailsById = async (req, res) => {
+  try {
+    const { userId } = req.body;
+    if (!userId) return res.status(400).json({ message: "User ID is required" });
+
+    const visitor = await Visitor.findOne({ user: userId }).populate('user', 'email role mobile');
+    
+    if (!visitor) return res.status(404).json({ message: "Visitor details not found" });
+
+    res.status(200).json(visitor);
+  } catch (error) {
+    console.error("Error in getUserDetailsById:", error);
+    res.status(500).json({ message: "Internal Server Error" });
+  }
+};
+
+// 4. Search User by Email or Phone (Security Route 1)
+exports.searchUser = async (req, res) => {
+  try {
+    const { query } = req.body; // email or phone
+    if (!query) return res.status(400).json({ message: "Search query (email or phone) is required" });
+
+    let visitor;
+
+    // Check if query looks like an email
+    if (query.includes('@')) {
+      const user = await User.findOne({ email: query });
+      if (user) {
+        visitor = await Visitor.findOne({ user: user._id }).populate('user', 'email role');
+      }
+    } else {
+      // Assume phone number (Search in Visitor personal details)
+      // Note: Assuming exact match. For partial, use regex: { $regex: query, $options: 'i' }
+      visitor = await Visitor.findOne({ 'personal.mobile': query }).populate('user', 'email role');
+    }
+
+    if (!visitor) {
+      // Fallback: Check if query is a User ID
+      if (query.match(/^[0-9a-fA-F]{24}$/)) {
+         visitor = await Visitor.findOne({ user: query }).populate('user', 'email role');
+      }
+    }
+
+    if (!visitor) return res.status(404).json({ message: "User not found" });
+
+    res.status(200).json(visitor);
+  } catch (error) {
+    console.error("Error in searchUser:", error);
+    res.status(500).json({ message: "Internal Server Error" });
+  }
+};

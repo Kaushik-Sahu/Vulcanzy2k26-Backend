@@ -5,3 +5,5 @@ logs/
 *.log
 npm-debug.log*
 .DS_Store
+src/models/syncEvents.js
+src/models/events.detail.js

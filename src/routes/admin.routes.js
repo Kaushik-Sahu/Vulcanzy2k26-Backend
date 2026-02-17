@@ -1,7 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const adminController = require('../controllers/admin.controller');
-const { verifyToken } = require('../middleware/authMiddleware');
+
+// Import authMiddleware safely (handles both default export and named export)
+const authMiddleware = require('../middleware/authMiddleware');
+const verifyToken = authMiddleware.verifyToken || authMiddleware;
 const User = require('../models/user.model');
 
 // Middleware to check roles

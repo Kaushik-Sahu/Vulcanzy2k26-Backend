@@ -60,6 +60,7 @@ const moveFileToVerified = async (fileUrl, userId, docType) => {
 
 const register_info = async (req, res) => {
     console.log("[RegisterController] Processing registration...");
+    const movedKeys = []; // Track files for rollback
     try {
     // 1. Security: Ensure we are registering the logged-in user
     // req.user is populated by the authMiddleware
@@ -132,14 +133,25 @@ const register_info = async (req, res) => {
     }
 
     // 3. Move files from Temp to Verified folder
-    const verifiedAdhaarUrl = await moveFileToVerified(personal?.adhaarUrl, userId, 'adhaar');
-    const verifiedIdCardUrl = await moveFileToVerified(college?.idCardUrl, userId, 'idCard');
+    const processFile = async (url, type) => {
+        if (!url) return null;
+        const newUrl = await moveFileToVerified(url, userId, type);
+        // Track key if moved successfully
+        const urlParts = newUrl.split('.com/');
+        if (urlParts.length >= 2 && newUrl.includes('/documents/')) {
+            movedKeys.push(decodeURIComponent(urlParts[1]));
+        }
+        return newUrl;
+    };
+
+    const verifiedAdhaarUrl = await processFile(personal?.adhaarUrl, 'adhaar');
+    const verifiedIdCardUrl = await processFile(college?.idCardUrl, 'idCard');
     
     const verifiedDayPassPaymentUrl = dayPassApplied 
-        ? await moveFileToVerified(selection?.dayPass?.paymentUrl, userId, 'dayPassPayment') 
+        ? await processFile(selection?.dayPass?.paymentUrl, 'dayPassPayment') 
         : null;
     const verifiedAccommodationPaymentUrl = accRequired 
-        ? await moveFileToVerified(selection?.accommodation?.paymentUrl, userId, 'accommodationPayment') 
+        ? await processFile(selection?.accommodation?.paymentUrl, 'accommodationPayment') 
         : null;
 
     const safeData = {
@@ -194,6 +206,17 @@ const register_info = async (req, res) => {
     res.status(201).json({ totalAmount: totalAmount, message: "Registration successful" });
 
   } catch (error) {
+    // Rollback S3 files if registration fails
+    if (movedKeys.length > 0) {
+      console.log("[RegisterController] Rolling back S3 files due to error...");
+      await Promise.all(movedKeys.map(key => 
+        s3Client.send(new DeleteObjectCommand({
+          Bucket: process.env.AWS_S3_BUCKET_NAME,
+          Key: key
+        })).catch(err => console.error(`Failed to delete ${key}:`, err))
+      ));
+    }
+
     // Handle duplicate user registration attempt
     if (error.code === 11000) {
       return res.status(409).json({ message: "You have already registered." });

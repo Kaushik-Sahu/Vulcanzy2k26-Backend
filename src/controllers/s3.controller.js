@@ -4,6 +4,7 @@ const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 const crypto = require("crypto");
 const Visitor = require('../models/visitor.model');
 const UploadUsage = require('../models/uploadUsage.model');
+const User = require('../models/user.model');
 
 const s3Client = new S3Client({
   region: process.env.AWS_REGION,
@@ -87,6 +88,13 @@ exports.getPresignedUrl = async (req, res) => {
 exports.getPresignedViewUrl = async (req, res) => {
   console.log("[S3Controller] Generating View URL...");
   try {
+    // Security Check: Only Admin or Security can view documents
+    const requesterId = req.user.Id;
+    const requester = await User.findById(requesterId);
+    if (!requester || !['admin', 'Security'].includes(requester.role)) {
+      return res.status(403).json({ message: "Access denied. Only Security and Admin can view documents." });
+    }
+
     const { fileUrl, userId } = req.body;
 
     // If userId is provided, return payment URLs for that user

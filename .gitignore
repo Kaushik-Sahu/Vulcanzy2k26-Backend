@@ -7,3 +7,4 @@ npm-debug.log*
 .DS_Store
 src/models/syncEvents.js
 src/models/events.detail.js
+API_DOCUMENTATION.txt

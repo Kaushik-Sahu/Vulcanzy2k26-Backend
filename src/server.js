@@ -3,6 +3,7 @@ const express = require('express');
 const registeration_router = require("./routes/register.routes");
 const authRoutes = require('./routes/authRoutes');
 const s3 = require('./routes/s3.routes')
+const adminRoutes = require('./routes/admin.routes');
 const { connectDB } = require("./config/db");
 const cookieParser = require('cookie-parser');
 const cors = require('cors');
@@ -25,6 +26,7 @@ app.use(express.json());
 app.use('/auth', authRoutes);
 app.use("/register", registeration_router);
 app.use('/s3', limiter, s3);
+app.use('/admin', adminRoutes);
 
 app.listen(PORT, () => {
   connectDB();

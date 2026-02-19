@@ -28,7 +28,7 @@ app.use('/auth', authRoutes);
 app.use("/register", registeration_router);
 app.use('/s3', limiter, s3);
 app.use('/admin', adminRoutes);
-app.use('/event', eventRoutes);
+app.use('/events', eventRoutes);
 
 app.listen(PORT, () => {
   connectDB();

@@ -16,7 +16,7 @@ const s3Client = new S3Client({
  * Helper: Moves a file from 'uploads/' (temp) to 'documents/' (permanent)
  * Returns the new URL.
  */
-const moveFileToVerified = async (fileUrl, userId, docType) => {
+const moveFileToVerified = async (fileUrl, userEmail, docType) => {
   if (!fileUrl) return fileUrl;
 
   try {
@@ -32,7 +32,7 @@ const moveFileToVerified = async (fileUrl, userId, docType) => {
 
     // 2. DEFINE PERMANENT PATH
     const extension = oldKey.split('.').pop();
-    const newKey = `documents/${userId}/${docType}.${extension}`;
+    const newKey = `documents/${userEmail}/${docType}.${extension}`;
     const bucketName = process.env.AWS_S3_BUCKET_NAME;
 
     // 2. Copy Object to new location
@@ -135,7 +135,7 @@ const register_info = async (req, res) => {
     // 3. Move files from Temp to Verified folder
     const processFile = async (url, type) => {
         if (!url) return null;
-        const newUrl = await moveFileToVerified(url, userId, type);
+        const newUrl = await moveFileToVerified(url, user.email, type);
         // Track key if moved successfully
         const urlParts = newUrl.split('.com/');
         if (urlParts.length >= 2 && newUrl.includes('/documents/')) {

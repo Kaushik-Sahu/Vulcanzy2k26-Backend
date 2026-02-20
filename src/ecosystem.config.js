@@ -15,7 +15,7 @@ module.exports = {
     env_production: {
       NODE_ENV: "production",
       PORT: 3000,
-      CLIENT_URL: "https://vulcanzy-2-k26-ecrm.vercel.app",
+      CLIENT_URL: "https://www.vulcanzy.com",
       SERVER_URL: "https://vulcanzy2k26.ddns.net"
     }
   }]

@@ -33,9 +33,9 @@ exports.getPresignedUrl = async (req, res) => {
       return res.status(429).json({ message: "Daily upload limit reached (30 files/day)." });
     }
 
-    const { fileName } = req.body;
+    const { fileName } = req.body || {};
 
-    if (!fileName) {
+    if (!fileName || typeof fileName !== 'string') {
       return res.status(400).json({ message: "fileName is required" });
     }
 
@@ -95,7 +95,7 @@ exports.getPresignedViewUrl = async (req, res) => {
       return res.status(403).json({ message: "Access denied. Only Security and Admin can view documents." });
     }
 
-    const { fileUrl, userId } = req.body;
+    const { fileUrl, userId } = req.body || {};
 
     // If userId is provided, return payment URLs for that user
     if (userId) {
@@ -125,7 +125,7 @@ exports.getPresignedViewUrl = async (req, res) => {
       return res.status(200).json(response);
     }
 
-    if (!fileUrl) {
+    if (!fileUrl || typeof fileUrl !== 'string') {
       return res.status(400).json({ message: "File URL or User ID is required" });
     }
 

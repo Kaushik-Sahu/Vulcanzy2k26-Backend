@@ -17,7 +17,7 @@ const s3Client = new S3Client({
  * Returns the new URL.
  */
 const moveFileToVerified = async (fileUrl, userEmail, docType) => {
-  if (!fileUrl) return fileUrl;
+  if (!fileUrl || typeof fileUrl !== 'string') return fileUrl;
 
   try {
     // 1. Extract Key from URL (Assumes standard S3 URL format)
@@ -83,7 +83,7 @@ const register_info = async (req, res) => {
       return res.status(403).json({ message: "Only external participants (Outsiders) need to register." });
     }
 
-    const { personal, college, selection } = req.body;
+    const { personal, college, selection } = req.body || {};
 
     // 2. Check Distance for Accommodation (Must be > 50km)
     if (selection?.accommodation?.required) {

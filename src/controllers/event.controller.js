@@ -71,7 +71,7 @@ const getInterestedCount = async (req, res) => {
     console.log("[EventController] Fetching interested counts...");
     const { ids } = req.query;
 
-    if (!ids) {
+    if (!ids || typeof ids !== 'string') {
       return res.status(400).json({ message: "Event IDs are required" });
     }
 

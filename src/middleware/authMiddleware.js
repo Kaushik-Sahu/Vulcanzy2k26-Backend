@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 
 const authMiddleware = (req, res, next) => {
     // Check Body (primary), Headers (Bearer), Query, or Cookies (legacy)
-    const token = req.body.token || 
+    const token = (req.body && req.body.token) || 
                   (req.headers.authorization && req.headers.authorization.split(" ")[1]) || 
                   req.query.token ||
                   req.cookies.token;

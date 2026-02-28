@@ -66,7 +66,7 @@ exports.getFullyConfirmedUsers = async (req, res) => {
 // 3. Get specific user details by User ID (Admin Route 3)
 exports.getUserDetailsById = async (req, res) => {
   try {
-    const { userId } = req.body;
+    const { userId } = req.body || {};
     if (!userId) return res.status(400).json({ message: "User ID is required" });
 
     const visitorDoc = await Visitor.findOne({ user: userId }).populate('user', 'email role mobile');
@@ -103,8 +103,8 @@ exports.getUserDetailsById = async (req, res) => {
 // 4. Search User by Email or Phone (Security Route 1)
 exports.searchUser = async (req, res) => {
   try {
-    const { query } = req.body; // email or phone
-    if (!query) return res.status(400).json({ message: "Search query (email or phone) is required" });
+    const { query } = req.body || {}; // email or phone
+    if (!query || typeof query !== 'string') return res.status(400).json({ message: "Search query (email or phone) is required" });
 
     let visitor;
 

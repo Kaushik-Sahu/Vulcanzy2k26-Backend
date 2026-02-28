@@ -7,7 +7,7 @@ const limiter = rateLimit({
 	legacyHeaders: false,
     keyGenerator: (req) => {
         // Rate limit based on the token if present (Body, Headers, or Cookie)
-        const token = req.body.token || 
+        const token = (req.body && req.body.token) || 
                       (req.headers.authorization && req.headers.authorization.split(" ")[1]) || 
                       (req.cookies && req.cookies.token);
 

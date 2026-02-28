@@ -69,9 +69,29 @@ exports.getUserDetailsById = async (req, res) => {
     const { userId } = req.body;
     if (!userId) return res.status(400).json({ message: "User ID is required" });
 
-    const visitor = await Visitor.findOne({ user: userId }).populate('user', 'email role mobile');
+    const visitorDoc = await Visitor.findOne({ user: userId }).populate('user', 'email role mobile');
     
-    if (!visitor) return res.status(404).json({ message: "Visitor details not found" });
+    if (!visitorDoc) return res.status(404).json({ message: "Visitor details not found" });
+
+    // Convert to plain object to modify fields without affecting DB
+    const visitor = visitorDoc.toObject();
+
+    // Helper to strip domain and keep path after /documents/
+    const stripDomain = (url) => {
+      if (!url) return url;
+      const parts = url.split('/documents/');
+      return parts.length > 1 ? '/' + parts[1] : url;
+    };
+
+    // Modify URLs in the response
+    if (visitor.personal) visitor.personal.adhaarUrl = stripDomain(visitor.personal.adhaarUrl);
+    if (visitor.college) visitor.college.idCardUrl = stripDomain(visitor.college.idCardUrl);
+    if (visitor.selection?.dayPass?.payment) {
+      visitor.selection.dayPass.payment.url = stripDomain(visitor.selection.dayPass.payment.url);
+    }
+    if (visitor.selection?.accommodation?.payment) {
+      visitor.selection.accommodation.payment.url = stripDomain(visitor.selection.accommodation.payment.url);
+    }
 
     res.status(200).json(visitor);
   } catch (error) {

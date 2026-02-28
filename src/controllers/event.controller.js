@@ -1,4 +1,6 @@
 const Event = require('../models/event.model');
+const User = require('../models/user.model');
+const EventRegistration = require('../models/eventsregistration.model');
 
 const addInterested = async (req, res) => {
   try {
@@ -92,8 +94,50 @@ const getInterestedCount = async (req, res) => {
   }
 };
 
+const registerForEvent = async (req, res) => {
+  try {
+    console.log("[EventController] Registering user for event...");
+    const { eventId, roleCode } = req.body;
+    const userId = req.user.Id; // Extracted from JWT via authMiddleware
+
+    if (!eventId || !roleCode) {
+      return res.status(400).json({ message: "eventId and roleCode are required" });
+    }
+
+    // Check if event exists
+    const event = await Event.findById(eventId);
+    if (!event) {
+      return res.status(404).json({ message: "Event not found" });
+    }
+
+    // Fetch user to check email domain
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const email = user.email;
+    if (!email.endsWith('@student.nitandhra.ac.in')) {
+      return res.status(403).json({ message: "Access denied. Only NIT Andhra students can register." });
+    }
+
+    // Extract Roll No from email (prefix before @)
+    const rollNo = email.split('@')[0];
+
+    const registration = await EventRegistration.create({ eventId, userId, roleCode, rollNo });
+
+    res.status(201).json({ message: "Event registration successful", registration });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ message: "You are already registered for this event" });
+    }
+    res.status(500).json({ message: "Error registering for event", error: error.message });
+  }
+};
+
 module.exports = {
   addInterested,
   removeInterested,
-  getInterestedCount
+  getInterestedCount,
+  registerForEvent
 };

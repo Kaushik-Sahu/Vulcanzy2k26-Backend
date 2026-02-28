@@ -106,28 +106,44 @@ exports.getPresignedViewUrl = async (req, res) => {
 
       const generateSigned = async (fullUrl) => {
         if (!fullUrl) return null;
+        // Handle potential multiple .com occurrences in email based keys
         const urlParts = fullUrl.split('.com/');
         if (urlParts.length < 2) return null;
-        const key = decodeURIComponent(urlParts[1]);
+        const key = decodeURIComponent(urlParts.slice(1).join('.com/'));
         const command = new GetObjectCommand({ Bucket: process.env.AWS_S3_BUCKET_NAME, Key: key });
         return await getSignedUrl(s3Client, command, { expiresIn: 3600 });
       };
 
+      // Common for Admin and Security
+      const adhaarUrl = await generateSigned(visitor.personal?.adhaarUrl);
+      const idCardUrl = await generateSigned(visitor.college?.idCardUrl);
       const dayPassUrl = await generateSigned(visitor.selection?.dayPass?.payment?.url);
       const accommodationUrl = await generateSigned(visitor.selection?.accommodation?.payment?.url);
 
-      return res.status(200).json({ dayPassUrl, accommodationUrl });
+      let response = { adhaarUrl, idCardUrl, dayPassUrl, accommodationUrl };
+
+      return res.status(200).json(response);
     }
 
     if (!fileUrl) {
       return res.status(400).json({ message: "File URL or User ID is required" });
     }
 
-    // Extract Key from URL (Assumes standard S3 URL format)
-    const urlParts = fileUrl.split('.com/');
-    if (urlParts.length < 2) return res.status(400).json({ message: "Invalid S3 URL" });
-    
-    const key = decodeURIComponent(urlParts[1]);
+    let key;
+    if (fileUrl.startsWith('http')) {
+      // Case 1: Full URL (Standard S3)
+      const urlParts = fileUrl.split('.com/');
+      if (urlParts.length < 2) return res.status(400).json({ message: "Invalid S3 URL" });
+      key = decodeURIComponent(urlParts.slice(1).join('.com/'));
+    } else {
+      // Case 2: Partial Path (e.g., /ks6800141@gmail.com/adhaar.jpg)
+      let path = fileUrl.startsWith('/') ? fileUrl.substring(1) : fileUrl;
+      // If path doesn't explicitly start with 'documents/' or 'uploads/', prepend 'documents/'
+      if (!path.startsWith('documents/') && !path.startsWith('uploads/')) {
+        path = `documents/${path}`;
+      }
+      key = decodeURIComponent(path);
+    }
 
     const command = new GetObjectCommand({ Bucket: process.env.AWS_S3_BUCKET_NAME, Key: key });
     const url = await getSignedUrl(s3Client, command, { expiresIn: 3600 }); // URL valid for 1 hour

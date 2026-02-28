@@ -46,7 +46,7 @@ exports.googleSignUpCallback = async (req, res) => {
         const payload = ticket.getPayload();
         const {sub, name, email} = payload;
 
-        const isNitStudent = email.endsWith('@student.nitandhra.ac.in');
+        const isNitStudent = email.endsWith('@student.nitandhra.ac.in') || email.endsWith('@nitandhra.ac.in');
         
         // Check if user exists, otherwise create a new one
         result = await User.findOne({ email });

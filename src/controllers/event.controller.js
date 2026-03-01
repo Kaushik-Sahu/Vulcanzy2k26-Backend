@@ -135,9 +135,40 @@ const registerForEvent = async (req, res) => {
   }
 };
 
+const getParticipantCount = async (req, res) => {
+  try {
+    console.log("[EventController] Fetching participant counts (roleCode 4)...");
+    const { ids } = req.query;
+
+    if (!ids || typeof ids !== 'string') {
+      return res.status(400).json({ message: "Event IDs are required" });
+    }
+
+    // Split comma-separated string into an array
+    const idArray = ids.split(',');
+
+    const participants = await EventRegistration.aggregate([
+      { $match: { eventId: { $in: idArray }, roleCode: 4 } },
+      { $group: { _id: "$eventId", count: { $sum: 1 } } }
+    ]);
+
+    // Map results to an object for easy lookup: { eventId: count }
+    const counts = idArray.reduce((acc, id) => {
+      const found = participants.find(p => p._id === id);
+      acc[id] = found ? found.count : 0;
+      return acc;
+    }, {});
+
+    res.status(200).json(counts);
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching participant count", error: error.message });
+  }
+};
+
 module.exports = {
   addInterested,
   removeInterested,
   getInterestedCount,
-  registerForEvent
+  registerForEvent,
+  getParticipantCount
 };

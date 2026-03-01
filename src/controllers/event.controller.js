@@ -12,6 +12,12 @@ const addInterested = async (req, res) => {
       return res.status(400).json({ message: "eventId is required" });
     }
 
+    const user = await User.findById(userId);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    if (user.role !== 'Outsider') {
+      return res.status(403).json({ message: "Access denied. Only Outsiders can add interest." });
+    }
+
     const event = await Event.findById(eventId);
     if (!event) {
       return res.status(404).json({ message: "Event not found" });

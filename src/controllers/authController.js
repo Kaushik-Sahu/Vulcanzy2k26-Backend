@@ -2,6 +2,7 @@ const client = require('../config/googleAuth');
 const User = require('../models/user.model');
 const jwt = require('jsonwebtoken');
 const EventRegistration = require('../models/eventsregistration.model');
+const Event = require('../models/event.model');
 
 exports.getGoogleAuthUrl = (req, res) => {
     console.log("[AuthController] Generating Google Signup URL...");
@@ -102,10 +103,14 @@ exports.getMe = async (req, res) => {
             role: user.role
         };
 
-        // Only check registrations for NIT Andhra students
-        if (user.email.endsWith('@student.nitandhra.ac.in')) {
+        // Check registrations for Insiders
+        if (user.role === 'Insider') {
             const registrations = await EventRegistration.find({ userId: userId });
             response.registrations = registrations.map(reg => ({ eventId: reg.eventId, roleCode: reg.roleCode }));
+        } else if (user.role === 'Outsider') {
+            // Return list of interested events for Outsiders
+            const interestedEvents = await Event.find({ IntrestedBy: userId }).select('_id');
+            response.interestedEvents = interestedEvents.map(event => event._id);
         }
 
         res.status(200).json(response);

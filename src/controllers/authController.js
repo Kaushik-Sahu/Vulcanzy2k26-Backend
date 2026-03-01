@@ -1,6 +1,7 @@
 const client = require('../config/googleAuth');
 const User = require('../models/user.model');
 const jwt = require('jsonwebtoken');
+const EventRegistration = require('../models/eventsregistration.model');
 
 exports.getGoogleAuthUrl = (req, res) => {
     console.log("[AuthController] Generating Google Signup URL...");
@@ -84,6 +85,33 @@ exports.googleSignUpCallback = async (req, res) => {
     } catch (error) {
         console.error("[AuthController] Signup Error:", error.message);
         res.redirect(`${process.env.CLIENT_URL || 'http://localhost:3000'}/login?error=auth_failed`);
+    }
+};
+
+exports.getMe = async (req, res) => {
+    try {
+        const userId = req.user.Id; // Extracted from JWT via authMiddleware
+        const user = await User.findById(userId);
+
+        if (!user) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        const response = {
+            userId: user._id,
+            role: user.role
+        };
+
+        // Only check registrations for NIT Andhra students
+        if (user.email.endsWith('@student.nitandhra.ac.in')) {
+            const registrations = await EventRegistration.find({ userId: userId });
+            response.registrations = registrations.map(reg => ({ eventId: reg.eventId, roleCode: reg.roleCode }));
+        }
+
+        res.status(200).json(response);
+    } catch (error) {
+        console.error("[AuthController] getMe Error:", error.message);
+        res.status(500).json({ message: "Internal Server Error" });
     }
 };
 

@@ -35,13 +35,13 @@ const deg2rad = (deg) => {
 
 // Export the Checker Function
 exports.checkDistanceEligibility = async (city) => {
-    if (!city) return false;
+    if (!city) return null;
 
     try {
         const res = await geocoder.geocode(city);
         
         if (!res || res.length === 0) {
-            return false; // City not found
+            return null; // City not found
         }
 
         const { latitude, longitude } = res[0];
@@ -50,6 +50,6 @@ exports.checkDistanceEligibility = async (city) => {
         return distance > 50; // Return TRUE if distance is more than 50km
     } catch (error) {
         console.error("Geocoding error:", error);
-        return false; // Fail safe
+        return null; // Fail safe
     }
 };

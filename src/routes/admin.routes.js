@@ -27,6 +27,7 @@ const checkRole = (roles) => {
 router.get('/payments/partial', verifyToken, checkRole(['admin']), adminController.getPaymentStatus);
 router.get('/payments/confirmed', verifyToken, checkRole(['admin']), adminController.getFullyConfirmedUsers);
 router.post('/user/details', verifyToken, checkRole(['admin']), adminController.getUserDetailsById);
+router.post('/payments/confirm', verifyToken, checkRole(['admin']), adminController.confirmPayment);
 
 // Security Routes (Accessible by Admin too)
 router.post('/search', verifyToken, checkRole(['admin', 'Security']), adminController.searchUser);

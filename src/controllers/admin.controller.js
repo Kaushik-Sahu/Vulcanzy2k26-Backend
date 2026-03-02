@@ -135,3 +135,59 @@ exports.searchUser = async (req, res) => {
     res.status(500).json({ message: "Internal Server Error" });
   }
 };
+
+// 5. Confirm Payment (Admin Route)
+exports.confirmPayment = async (req, res) => {
+  try {
+    const { visitorId, dayPass, accommodation } = req.body;
+    const adminId = req.user.Id;
+
+    if (!visitorId) {
+      return res.status(400).json({ message: "visitorId is required" });
+    }
+
+    const visitor = await Visitor.findById(visitorId);
+    if (!visitor) {
+      return res.status(404).json({ message: "Visitor not found" });
+    }
+
+    let updatesMade = false;
+
+    // Handle DayPass Update
+    if (dayPass && typeof dayPass.status === 'boolean') {
+        if (visitor.selection?.dayPass?.payment) {
+            visitor.selection.dayPass.payment.confirmed = dayPass.status;
+            visitor.selection.dayPass.payment.confirmedBy = adminId;
+            visitor.selection.dayPass.payment.remark = dayPass.remark || "No remark";
+            updatesMade = true;
+        }
+    }
+
+    // Handle Accommodation Update
+    if (accommodation && typeof accommodation.status === 'boolean') {
+        if (visitor.selection?.accommodation?.payment) {
+            visitor.selection.accommodation.payment.confirmed = accommodation.status;
+            visitor.selection.accommodation.payment.confirmedBy = adminId;
+            visitor.selection.accommodation.payment.remark = accommodation.remark || "No remark";
+            updatesMade = true;
+        }
+    }
+
+    if (!updatesMade) {
+        return res.status(400).json({ message: "No valid payment updates provided or selection not found." });
+    }
+
+    await visitor.save();
+
+    res.status(200).json({ 
+        message: "Payment status updated successfully", 
+        updatedSelection: {
+            dayPass: visitor.selection?.dayPass?.payment,
+            accommodation: visitor.selection?.accommodation?.payment
+        }
+    });
+  } catch (error) {
+    console.error("Error in confirmPayment:", error);
+    res.status(500).json({ message: "Internal Server Error" });
+  }
+};

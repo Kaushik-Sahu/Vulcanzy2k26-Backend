@@ -92,7 +92,12 @@ const register_info = async (req, res) => {
       }
       
       const isEligible = await checkDistanceEligibility(college.city);
-      if (!isEligible) {
+      
+      if (isEligible === null) {
+        return res.status(400).json({ message: "Invalid City Name" });
+      }
+
+      if (isEligible === false) {
         return res.status(400).json({ message: "Accommodation is not provided for participants residing within 50km of the campus." });
       }
     }

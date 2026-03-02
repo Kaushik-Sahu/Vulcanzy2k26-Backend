@@ -16,10 +16,17 @@ const PORT = process.env.PORT || 3000;
 // Trust proxy is required for secure cookies to work behind a reverse proxy (Nginx, Vercel, etc.)
 app.set('trust proxy', 1);
 
-app.use(cors({
-  origin: process.env.CLIENT_URL || "http://localhost:3000", // Default to standard frontend port
-  credentials: true
-}));
+const corsOptionsDelegate = (req, callback) => {
+  let corsOptions;
+  if (req.path.startsWith('/admin')) {
+    corsOptions = { origin: process.env.ADMIN_URL || 'https://admin-security-phi.vercel.app', credentials: true };
+  } else {
+    corsOptions = { origin: process.env.CLIENT_URL || "http://localhost:3000", credentials: true };
+  }
+  callback(null, corsOptions);
+};
+
+app.use(cors(corsOptionsDelegate));
 
 app.use(cookieParser());
 app.use(express.json());

@@ -39,7 +39,8 @@ const RegistrationSchema = new mongoose.Schema({
       payment: { 
         url: { type: String ,required:true},
         confirmed: { type: Boolean, default: false },
-        confirmedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
+        confirmedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+        remark: { type: String }
       }
     },
     
@@ -58,9 +59,12 @@ const RegistrationSchema = new mongoose.Schema({
         confirmed: { type: Boolean, default: false }
       },
       payment: { 
-        url: { type: String , required:true},
+        url: { type: String 
+          // , required:true
+        },
         confirmed: { type: Boolean, default: false },
-        confirmedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
+        confirmedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+        remark: { type: String }
       }
     },
     totalAmount: { type: Number, default: 0 } // Calculated based on selection

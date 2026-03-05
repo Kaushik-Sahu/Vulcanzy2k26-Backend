@@ -27,6 +27,7 @@ exports.getPaymentStatus = async (req, res) => {
         visitorId: v._id,
         name: v.personal.fullName,
         email: v.user?.email,
+        updatedAt: v.updatedAt,
         paymentStatus: {
             dayPass: dpConfirmed ? 'Confirmed' : 'Not Confirmed',
             accommodation: accConfirmed ? 'Confirmed' : 'Not Confirmed'
@@ -53,7 +54,8 @@ exports.getFullyConfirmedUsers = async (req, res) => {
       userId: v.user?._id,
       visitorId: v._id,
       name: v.personal.fullName,
-      email: v.user?.email
+      email: v.user?.email,
+      updatedAt: v.updatedAt
     }));
 
     res.status(200).json(results);

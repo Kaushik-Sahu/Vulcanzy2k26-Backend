@@ -123,7 +123,7 @@ const registerForEvent = async (req, res) => {
     }
 
     const email = user.email;
-    if (!email.endsWith('@student.nitandhra.ac.in') || !email.endsWith('@nitandhra.ac.in')) {
+    if (!email.endsWith('@student.nitandhra.ac.in') && !email.endsWith('@nitandhra.ac.in')) {
       return res.status(403).json({ message: "Access denied. Only NIT Andhra students can register." });
     }
 

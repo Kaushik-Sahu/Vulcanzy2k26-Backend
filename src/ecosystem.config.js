@@ -18,7 +18,7 @@ module.exports = {
       PORT: 3000,
       CLIENT_URL: "https://www.vulcanzy.com",
       SERVER_URL: "https://vulcanzy2k26.ddns.net",
-      ADMIN_URL: "https://admin-security-phi.vercel.app"
+      ADMIN_URL: "https://www.vulcanzy.com"
     }
   }]
 };

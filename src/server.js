@@ -19,7 +19,7 @@ app.set('trust proxy', 1);
 const corsOptionsDelegate = (req, callback) => {
   let corsOptions;
   if (req.path.startsWith('/admin')) {
-    corsOptions = { origin: process.env.ADMIN_URL || 'https://admin-security-phi.vercel.app', credentials: true };
+    corsOptions = { origin: process.env.ADMIN_URL || 'http://localhost:3000', credentials: true };
   } else {
     corsOptions = { origin: process.env.CLIENT_URL || "http://localhost:3000", credentials: true };
   }

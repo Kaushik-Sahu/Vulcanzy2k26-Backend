@@ -19,18 +19,22 @@ exports.getPaymentStatus = async (req, res) => {
     }).populate('user', 'email');
 
     const results = visitors.map(v => {
-      const dpConfirmed = v.selection?.dayPass?.payment?.confirmed || false;
-      const accConfirmed = v.selection?.accommodation?.payment?.confirmed || false;
+      const dpPayment = v.selection?.dayPass?.payment;
+      const accPayment = v.selection?.accommodation?.payment;
+
+      const getStatus = (p) => (!p || !p.url) ? 'Not Applied' : (p.confirmed ? 'Confirmed' : 'Not Confirmed');
       
       return {
         userId: v.user?._id,
         visitorId: v._id,
         name: v.personal.fullName,
         email: v.user?.email,
+        phone: v.personal.mobile,
+        college: v.college.name,
         updatedAt: v.updatedAt,
         paymentStatus: {
-            dayPass: dpConfirmed ? 'Confirmed' : 'Not Confirmed',
-            accommodation: accConfirmed ? 'Confirmed' : 'Not Confirmed'
+            dayPass: getStatus(dpPayment),
+            accommodation: getStatus(accPayment)
         }
       };
     });
@@ -55,6 +59,8 @@ exports.getFullyConfirmedUsers = async (req, res) => {
       visitorId: v._id,
       name: v.personal.fullName,
       email: v.user?.email,
+      phone: v.personal.mobile,
+      college: v.college.name,
       updatedAt: v.updatedAt
     }));
 

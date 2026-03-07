@@ -50,8 +50,20 @@ exports.getPaymentStatus = async (req, res) => {
 exports.getFullyConfirmedUsers = async (req, res) => {
   try {
     const visitors = await Visitor.find({
-      'selection.dayPass.payment.confirmed': true,
-      'selection.accommodation.payment.confirmed': true
+      $or: [
+        {
+          'selection.dayPass.payment.confirmed': true,
+          'selection.accommodation.payment.confirmed': true
+        },
+        {
+          'selection.dayPass.payment.confirmed': true,
+          'selection.accommodation.payment.url': null
+        },
+        {
+          'selection.accommodation.payment.confirmed': true,
+          'selection.dayPass.payment.url': null
+        }
+      ]
     }).populate('user', 'email');
 
     const results = visitors.map(v => ({

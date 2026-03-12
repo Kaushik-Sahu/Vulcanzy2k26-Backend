@@ -1,6 +1,8 @@
 const Event = require('../models/event.model');
 const User = require('../models/user.model');
 const EventRegistration = require('../models/eventsregistration.model');
+const Vote = require('../models/vote.model');
+const Visitor = require('../models/visitor.model');
 
 const addInterested = async (req, res) => {
   try {
@@ -171,10 +173,102 @@ const getParticipantCount = async (req, res) => {
   }
 };
 
+const voteForEvent = async (req, res) => {
+  try {
+    console.log("[EventController] Processing vote for event...");
+    const { eventId, score } = req.body;
+    const userId = req.user.Id; // Extracted from JWT
+
+    // 1. Validate input
+    if (!eventId || !score) {
+      return res.status(400).json({ message: "eventId and score are required" });
+    }
+    const numericScore = Number(score);
+    if (isNaN(numericScore) || numericScore < 1 || numericScore > 5) {
+      return res.status(400).json({ message: "Score must be a number between 1 and 5" });
+    }
+
+    // 2. Find User and Event
+    const [user, event] = await Promise.all([
+      User.findById(userId),
+      Event.findById(eventId)
+    ]);
+
+    if (!user) return res.status(404).json({ message: "User not found" });
+    if (!event) return res.status(404).json({ message: "Event not found" });
+
+    // 3. Authorization Logic
+    if (user.role === 'Outsider') {
+      const visitor = await Visitor.findOne({ user: userId });
+      if (!visitor) {
+        return res.status(403).json({ message: "Outsider registration not found. You must be registered to vote." });
+      }
+      const dayPassConfirmed = visitor.selection?.dayPass?.payment?.confirmed === true;
+      const accommodationConfirmed = visitor.selection?.accommodation?.payment?.confirmed === true;
+
+      if (!dayPassConfirmed && !accommodationConfirmed) {
+        return res.status(403).json({ message: "Your payment must be confirmed to vote." });
+      }
+    } 
+    else {
+      const email = user.email || "";
+      if (!email.endsWith('@student.nitandhra.ac.in') && !email.endsWith('@nitandhra.ac.in')) {
+        return res.status(403).json({ message: "You do not have permission to vote. Institute email required." });
+      }
+    }
+
+    // 4. Create Vote and Update Event atomically
+    await Vote.create({ user: userId, event: eventId, score: numericScore });
+
+    // CONVERSION LOGIC: Convert 1-5 star rating to a 0-100 point scale
+    // Formula: Score * 20 (e.g., 5 stars = 100 pts, 4 stars = 80 pts)
+    const points = numericScore * 20;
+
+    // Atomically calculate and update the average score.
+    // The 'totalScore' field will now store the running average (0-100),
+    // preventing it from ever exceeding 100.
+    await Event.updateOne({ _id: eventId }, [
+      {
+        $set: {
+          "ratingStats": {
+            $let: {
+              vars: {
+                // To calculate the new average, we first need the old sum of points.
+                // oldSum = oldAverage * oldVoteCount
+                oldTotalPoints: { $multiply: [ "$ratingStats.totalScore", "$ratingStats.voteCount" ] },
+                newVoteCount: { $add: [ "$ratingStats.voteCount", 1 ] }
+              },
+              in: {
+                voteCount: "$$newVoteCount",
+                // newAverage = (oldSum + newPoints) / newVoteCount
+                totalScore: {
+                  $divide: [
+                    { $add: [ "$$oldTotalPoints", points ] },
+                    "$$newVoteCount"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    ]);
+
+    res.status(201).json({ message: "Your vote has been recorded successfully." });
+  } catch (error) {
+    if (error.code === 11000) { // Handle unique index violation for duplicate votes
+      return res.status(409).json({ message: "You have already voted for this event." });
+    }
+    console.error("[EventController] Error recording vote:", error);
+    res.status(500).json({ message: "An error occurred while recording your vote.", error: error.message });
+  }
+};
+
 module.exports = {
   addInterested,
   removeInterested,
   getInterestedCount,
   registerForEvent,
-  getParticipantCount
+  getParticipantCount,
+  voteForEvent
 };
